@@ -215,6 +215,29 @@ async def test_open_interest_usd_resolves_as_usd_and_old_path_is_gone() -> None:
         assert [(e.code.value, e.value_id) for e in stale.errors] == [("missing_path", "v1")]
 
 
+async def test_signals_count_resolves_as_count_and_the_list_does_not() -> None:
+    provider, ctx = FixtureProvider(fixed_time=True), CallerContext(tier=Tier.TRADER)
+    result = await execute_tool("scanner_get_signals", {"min_score": 0}, provider, ctx)
+    n = result["data"]["signals_count"]
+    assert n == len(result["data"]["signals"])
+    calls = [("c1", "scanner_get_signals", result)]
+    ok = resolve_with(calls, answer("{v1}", [ref("v1", "t1", "/data/signals_count", "count")]))
+    assert ok.ok and ok.summary == f"{n:,}"
+    for kind in ("count", "text"):
+        bad = resolve_with(calls, answer("{v1}", [ref("v1", "t1", "/data/signals", kind)]))
+        assert [e.code.value for e in bad.errors] == ["wrong_type"]
+
+
+async def test_empty_signals_count_zero_resolves_as_count() -> None:
+    empty = {"as_of": AS_OF, "source_id": "mirkaso.scanner", "gated": False, "gated_fields": [],
+             "data": {"signals": [], "signals_count": 0, "score_max": 13}}  # fmt: skip
+    out = resolve_with(
+        [("c1", "scanner_get_signals", empty)],
+        answer("{v1}", [ref("v1", "t1", "/data/signals_count", "count")]),
+    )
+    assert out.ok and out.summary == "0"
+
+
 def test_invalid_pointer_syntax() -> None:
     a = answer("{v1}", [ref("v1", "c1", "data/summary/total_usd", "usd")])
     assert errors(a) == [("invalid_pointer", "v1")]

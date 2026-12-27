@@ -172,6 +172,41 @@ async def test_scanner_respects_limit(provider: FakeProvider) -> None:
     assert len(out["data"]["signals"]) == 1
 
 
+async def test_scanner_signals_count_matches_returned_rows(provider: FakeProvider) -> None:
+    out = await execute_tool("scanner_get_signals", {}, provider, TRADER)
+    assert out["data"]["signals_count"] == len(out["data"]["signals"]) == 2
+
+
+async def test_scanner_signals_count_is_capped_by_limit(provider: FakeProvider) -> None:
+    out = await execute_tool("scanner_get_signals", {"limit": 1}, provider, TRADER)
+    assert out["data"]["signals_count"] == len(out["data"]["signals"]) == 1
+
+
+async def test_scanner_signals_count_zero_when_nothing_matches(provider: FakeProvider) -> None:
+    async def none_found(**kwargs: Any) -> dict[str, Any]:
+        return {"as_of": "2026-10-26T12:00:00Z", "signals": []}
+
+    provider.scanner_signals = none_found  # type: ignore[method-assign]
+    out = await execute_tool("scanner_get_signals", {"base_asset": "BTC"}, provider, TRADER)
+    assert out["gated"] is False
+    assert out["data"]["signals"] == []
+    assert out["data"]["signals_count"] == 0
+
+
+async def test_scanner_signals_count_present_when_gated_but_filter_allowed(
+    provider: FakeProvider,
+) -> None:
+    out = await execute_tool("scanner_get_signals", {"base_asset": "btc"}, provider, GUEST)
+    assert out["gated"] is True
+    assert out["data"]["signals_count"] == len(out["data"]["signals"])
+
+
+async def test_scanner_masked_filter_has_no_signals_count(provider: FakeProvider) -> None:
+    out = await execute_tool("scanner_get_signals", {"base_asset": "sol"}, provider, GUEST)
+    assert out["gated"] is True
+    assert "signals_count" not in out["data"]
+
+
 async def test_sectors_guest(provider: FakeProvider) -> None:
     out = await execute_tool("sectors_get_indices", {"asset_class": "crypto"}, provider, GUEST)
     assert out["gated_fields"] == ["sector_score_delta_24h"]

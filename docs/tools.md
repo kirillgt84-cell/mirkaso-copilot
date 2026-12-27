@@ -49,6 +49,13 @@ Current market-scanner signals for crypto perpetual futures.
 `price_change_1h_pct` (1-hour move, never 24h), `volume_ratio`, `oi_change_pct`,
 `quote_volume_24h`, `detected_at`.
 
+`data.signals_count`: integer, the number of rows returned in `data.signals` (so at most
+`limit`), for the given filters. It is not a total of all signals the scanner holds. Cite
+it with `kind=count` to say how many signals there are; do not point `kind=count` at
+`/data/signals`, which is a list. It is absent when an empty `signals` is only the plan
+hiding the answer (the masked `base_asset` filter case below), so a count of zero is never
+reported there.
+
 `data.score_max`: the highest possible signal score (13); scores start at 0. It is
 present in every result, including an empty or gated one.
 
@@ -60,7 +67,7 @@ Gating:
   `quote_volume_24h` are `null`. `gated_fields` lists all of these.
 - **below trader with a `base_asset` filter other than BTC/ETH**: returns no signals,
   with `gated=true` and `base_asset_filter` in `gated_fields`. This stops the filter
-  from revealing whether a masked coin has signals.
+  from revealing whether a masked coin has signals. `signals_count` is omitted in this case.
 
 ## sectors_get_indices
 
