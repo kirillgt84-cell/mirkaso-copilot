@@ -16,7 +16,9 @@ DESCRIPTION = (
     "Each signal has a direction (LONG or SHORT), a score (higher is stronger; the result's "
     "score_max is the highest possible score), "
     "a confidence level and price_change_1h_pct, the price move over the last 1 hour "
-    "(never a 24-hour move). If the result has gated=true, the fields named in gated_fields "
+    "(never a 24-hour move). data.signals_count is the number of signals returned in "
+    "data.signals (capped by limit) for the given filters; cite it for how many signals "
+    "there are. If the result has gated=true, the fields named in gated_fields "
     "are hidden on the user's plan: masked symbols appear as '***', price is a range label, "
     "and null means 'not available on this plan', not zero. Never guess hidden values."
 )
@@ -138,5 +140,5 @@ async def execute(provider: DataProvider, ctx: CallerContext, params: Params) ->
         source_id=SOURCE_ID,
         gated=gated,
         gated_fields=gated_fields,
-        data={"signals": signals, "score_max": SCORE_MAX},
+        data={"signals": signals, "signals_count": len(signals), "score_max": SCORE_MAX},
     )
